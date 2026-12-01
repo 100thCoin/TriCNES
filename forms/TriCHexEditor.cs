@@ -178,7 +178,9 @@ namespace TriCNES
                             G.DrawString("$" + (i).ToString("X3") + ":", Font_Consolas, Brushes.Black, new Point(0, 32 + y * 15));
                             for (int x = 0; x < 0x10; x++)
                             {
-                                G.DrawString(MainGUI.EMU.OAM[i].ToString("X2"), Font_Consolas, Brushes.Black, new Point(42 + x * 15, 32 + y * 15));
+                                int r = (i & 0xF8) >> 3;
+                                int c = (i & 7);
+                                G.DrawString(MainGUI.EMU.OAM[r,c].ToString("X2"), Font_Consolas, Brushes.Black, new Point(42 + x * 15, 32 + y * 15));
                                 i++;
                             }
                             y++;
@@ -284,7 +286,9 @@ namespace TriCNES
                     case ScopeType.PPU_Address_Space:
                         sb.Append(MainGUI.EMU.ObservePPU((ushort)i).ToString("X2") + " "); break;
                     case ScopeType.OAM:
-                        sb.Append(MainGUI.EMU.OAM[i].ToString("X2") + " "); break;
+                        int r = (i & 0xF8) >> 3;
+                        int c = (i & 7);
+                        sb.Append(MainGUI.EMU.OAM[r,c].ToString("X2") + " "); break;
                     case ScopeType.Palette_RAM:
                         sb.Append(MainGUI.EMU.PaletteRAM[i].ToString("X2") + " "); break;
                 }

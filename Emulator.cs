@@ -797,8 +797,14 @@ namespace TriCNES
 
         public bool APU_PutCycle = false; // The APU needs to know if this is a "get" or "put" cycle.
 
-        public byte[] OAM = new byte[0x100];         // Object Attribute Memory is 256 bytes.
-        public byte[] OAM2 = new byte[32];   // Secondary OAM is specifically the 8 objects being rendered on the current scanline.
+        public byte[,] OAM = new byte[32,9]; // 32 rows of 9 columns, this is Object Attribute Memory.
+        // Each row contains 9 bytes. The first 8 bytes are primary OAM, and the ninth byte is secondary OAM.
+        // Index 2 and 6 of each row are missing bits 2, 3, 4, and 5.
+
+
+        //public byte[] OAM = new byte[0x100];         // Object Attribute Memory is 256 bytes.
+        //public byte[] OAM2 = new byte[32];   // Secondary OAM is specifically the 8 objects being rendered on the current scanline.
+        
         public byte SecondaryOAMSize = 0;            // This is a count of how many objects are currently in secondary OAM.
         public byte OAM2Address = 0;         // During sprite evaluation, the current SecondaryOAM Address is used to track what byte is set of a given dot.
         public byte SpriteEvaluationTick = 0;        // During sprite evaluation, there's a switch statement that determines what to do on a given dot. This determines which action to take.
@@ -905,11 +911,13 @@ namespace TriCNES
             X = 0;
             Y = 0;
             VRAM = new byte[0x800];
-            OAM = new byte[0x100];
-            OAM2 = new byte[32];
-            for (int oam2_init = 0; oam2_init < OAM2.Length; oam2_init++)
+            OAM = new byte[32, 9];
+            for(int r = 0; r < 32; r++)
             {
-                OAM2[oam2_init] = 0xFF;
+                for (int c = 0; c < 9; c++)
+                {
+                    OAM[r, c] = 0xFF;
+                }
             }
 
             SeventyTwoPinConnector = new bool[72];
@@ -3213,17 +3221,13 @@ namespace TriCNES
         {
             // basically 8 entries of OAM are getting replaced (this is considered a single "row" of OAM) 
             // PPU_OAMCorruptionIndex is the row that gets corrupted.
-            if (PPU_OAMCorruptionIndex == 0x20)
+            PPU_OAMCorruptionIndex &= 0x1F;
+            int selectedRow = PPU_OAMCorruptionIndex;
+            int sourceRow = 0;
+            for (int i = 0; i < 9; i++)
             {
-                PPU_OAMCorruptionIndex = 0;
+                OAM[selectedRow, i] = OAM[sourceRow, i];
             }
-            int i = 0;
-            while (i < 8) // 8 entries in a row
-            {
-                OAM[PPU_OAMCorruptionIndex * 8 + i] = OAM[i]; // The corrupted row is replaced with the values from row 0
-                i++;
-            }
-            OAM2[PPU_OAMCorruptionIndex] = OAM2[0]; // Also corrupt this byte.
             // this all happens in a single cycle.
         }
 
@@ -3283,7 +3287,7 @@ namespace TriCNES
                     {
                         if (SpriteEval_ReadOnly_PreRenderLine)
                         {
-                            PPU_OAMBuffer_In = OAM2[OAM2Address];
+                            PPU_OAMBuffer_In = OAM[OAM2Address,8];
                         }
                         else
                         {
@@ -3312,7 +3316,7 @@ namespace TriCNES
                         {
                             if (!SpriteEval_ReadOnly_PreRenderLine)
                             {
-                                OAM2[OAM2Address] = PPU_OAMBuffer; // store FF in secondary OAM
+                                OAM[OAM2Address,8] = PPU_OAMBuffer; // store FF in secondary OAM
                             }
                             if (PPU_OAMCorruptionRenderingDisabledOutOfVBlank)
                             {
@@ -3367,7 +3371,9 @@ namespace TriCNES
                     if ((PPU_Dot & 1) == 1)
                     { //odd cycles
                         byte PrevSpriteEvalTemp = PPU_OAMBuffer;
-                        PPU_OAMBuffer_In = OAM[PPUOAMAddress]; // read from OAM
+                        int r = (PPUOAMAddress & 0xF8) >> 3;
+                        int c = (PPUOAMAddress & 7);
+                        PPU_OAMBuffer_In = OAM[r,c]; // read from OAM
 
                         // If rendering was disabled *this* cycle (the odd cycle) then the even cycle will run normally, and the *next odd cycle* will have the OAM address increment. Presumably, that's when we record secondOAMAddr.
                         if (PPU_OAMCorruptionRenderingDisabledOutOfVBlank_Instant)
@@ -3389,9 +3395,9 @@ namespace TriCNES
                             byte PreIncVal = PPUOAMAddress; // for checking if PPUOAMAddress overflows
                             if (!OAM2Overflowed && !SpriteEval_ReadOnly_PreRenderLine) // If secondary OAM is not yet full,
                             {
-                                OAM2[OAM2Address] = PPU_OAMBuffer; // store this value at the secondary oam address.
+                                OAM[OAM2Address,8] = PPU_OAMBuffer; // store this value at the secondary oam address.
                             }
-                            byte OAM2READ = OAM2[OAM2Address];
+                            byte OAM2READ = OAM[OAM2Address,8];
                             if (SpriteEvaluationTick == 0) // tick 0: check if this object's y position is in range for this scanline
                             {
                                 PPU_OAMEvaluationObjectInXRange = false;
@@ -3537,7 +3543,7 @@ namespace TriCNES
                                 PPUOAMAddress += 4; // +4
                                 PPUOAMAddress &= 0xFC; // also mask away the lower 2 bits
                             }
-                            PPU_OAMBuffer_In = OAM2[OAM2Address]; // When overflowed, the ppu reads instead of writing to OAM2.
+                            PPU_OAMBuffer_In = OAM[OAM2Address,8]; // When overflowed, the ppu reads instead of writing to OAM2.
                         }
                         if (PPU_OAMCorruptionRenderingDisabledOutOfVBlank_Instant && !PPU_OAMEvaluationCorruptionOddCycle) // if we just disabled rendering mid OAM evaluation, the address is incremented yet again.
                         {
@@ -3595,11 +3601,13 @@ namespace TriCNES
 
                 if (PPU_Mask_ShowBackground_Delayed || PPU_Mask_ShowSprites_Delayed)
                 {
-                    PPU_OAMBuffer_In = OAM2[OAM2Address];
+                    PPU_OAMBuffer_In = OAM[OAM2Address,8];
                 }
                 else
                 {
-                    PPU_OAMBuffer_In = OAM[PPUOAMAddress]; // The OAM buffer is updated with Primary OAM when rendering is disabled.
+                    int r = (PPUOAMAddress & 0xF8) >> 3;
+                    int c = (PPUOAMAddress & 7);
+                    PPU_OAMBuffer_In = OAM[r,c]; // The OAM buffer is updated with Primary OAM when rendering is disabled.
                 }
                 switch ((PPU_Dot - 1) & 7)
                     {
@@ -3766,11 +3774,13 @@ namespace TriCNES
                 }
                 if ((PPU_Mask_ShowSprites || PPU_Mask_ShowBackground))
                 {
-                    PPU_OAMBuffer_In = OAM2[OAM2Address];
+                    PPU_OAMBuffer_In = OAM[OAM2Address, 8];
                 }
                 else
                 {
-                    PPU_OAMBuffer_In = OAM[PPUOAMAddress]; // The OAM buffer is updated with Primary OAM when rendering is disabled.
+                    int r = (PPUOAMAddress & 0xF8) >> 3;
+                    int c = (PPUOAMAddress & 7);
+                    PPU_OAMBuffer_In = OAM[r,c]; // The OAM buffer is updated with Primary OAM when rendering is disabled.
                 }
                 if (PPU_Dot == 339)
                 {
@@ -9808,7 +9818,9 @@ namespace TriCNES
             {
                 return PPU_OAMLatch; // Remember, PPU_OAMLatch is updated on the first half of a PPU cycle. OAMBuffer is set up on the second half.
             }
-            return OAM[PPUOAMAddress];
+            int r = (PPUOAMAddress & 0xF8) >> 3;
+            int c = (PPUOAMAddress & 7);
+            return OAM[r,c];
         }
 
         bool PPU_PendingVBlank;
@@ -10173,7 +10185,9 @@ namespace TriCNES
                         {
                             In &= 0xE3;
                         }
-                        OAM[PPUOAMAddress] = In;
+                        int r = (PPUOAMAddress & 0xF8) >> 3;
+                        int c = (PPUOAMAddress & 7);
+                        OAM[r,c] = In;
                         PPUOAMAddress++;
                     }
                     else
@@ -11425,8 +11439,7 @@ namespace TriCNES
 
             foreach (Byte b in RAM) { State.Add(b); }
             foreach (Byte b in VRAM) { State.Add(b); }
-            foreach (Byte b in OAM) { State.Add(b); }
-            foreach (Byte b in OAM2) { State.Add(b); }
+            for (int r = 0; r < 32; r++) { for (int c = 0; c < 9; c++) { State.Add(OAM[r, c]); } }
             foreach (Byte b in PaletteRAM) { State.Add(b); }
 
             List<byte> MapperBytes = Cart.MapperChip.SaveMapperRegisters();
@@ -11741,8 +11754,7 @@ namespace TriCNES
 
             for (int i = 0; i < RAM.Length; i++) { RAM[i] = State[p++]; }
             for (int i = 0; i < VRAM.Length; i++) { VRAM[i] = State[p++]; }
-            for (int i = 0; i < OAM.Length; i++) { OAM[i] = State[p++]; }
-            for (int i = 0; i < OAM2.Length; i++) { OAM2[i] = State[p++]; }
+            for (int r = 0; r < 32; r++){for (int c = 0; c < 9; c++){OAM[r, c] = State[p++];}}
             for (int i = 0; i < PaletteRAM.Length; i++) { PaletteRAM[i] = State[p++]; }
 
             Cart.MapperChip.LoadMapperRegisters(State, p, out p);
