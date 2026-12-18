@@ -130,8 +130,8 @@ namespace TriCNES.mappers
             }
             else
             {
-                Cart.Emu.SeventyTwoPinConnector[56] = (Cart.Emu.PPU_AddressBus & 0x2000) == 0;
-                Cart.Emu.SeventyTwoPinConnector[21] = Mapper_9_NametableMirroring ? ((Cart.Emu.PPU_AddressBus & 0x800) != 0) : ((Cart.Emu.PPU_AddressBus & 0x400) != 0);
+                Cart.Emu.SeventyTwoPinConnector[56] = !Cart.Emu.PPU_A_13;
+                Cart.Emu.SeventyTwoPinConnector[21] = Mapper_9_NametableMirroring ? Cart.Emu.PPU_A_11 : Cart.Emu.PPU_A_10;
             }
         }
         public override byte SnoopPPU(ushort Address) // For debug purposes. It's a bit clunky having to set this up for every mapper with a non-NROM CIRAM setup.

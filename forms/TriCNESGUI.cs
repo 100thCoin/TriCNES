@@ -335,7 +335,7 @@ namespace TriCNES
                                 while (px < 8)
                                 {
 
-                                    int k = ((EMU.ObservePPU((ushort)(py + PatternTile * 16 + (!EMU.PPU_PatternSelect_Background ? 0 : 0x1000))) >> (7 - px)) & 1) + 2 * ((EMU.ObservePPU((ushort)(py + 8 + PatternTile * 16 + (!EMU.PPU_PatternSelect_Background ? 0 : 0x1000))) >> (7 - px)) & 1);
+                                    int k = ((EMU.ObservePPU((ushort)(py + PatternTile * 16 + (!EMU.PPU_IO_CTRL0_BGPat ? 0 : 0x1000))) >> (7 - px)) & 1) + 2 * ((EMU.ObservePPU((ushort)(py + 8 + PatternTile * 16 + (!EMU.PPU_IO_CTRL0_BGPat ? 0 : 0x1000))) >> (7 - px)) & 1);
                                     if (k == 0 && ForceBackdropOnIndex0)
                                     {
                                         k = EMU.ObservePPU(0x3F00);
@@ -377,6 +377,8 @@ namespace TriCNES
                 ||| ++-------------- nametable select
                 +++----------------- fine Y scroll
                 */
+                // Whoops, I redid how the PPU works and this is no longer supported. TODO: Add support for this again.
+                /*
                 int X = ((EMU.PPU_t & 0b11111) << 3) | EMU.PPU_FineXScroll | ((EMU.PPU_t & 0b10000000000) >> 2);
                 int Y = ((EMU.PPU_t & 0b1111100000) >> 2) | ((EMU.PPU_t & 0b111000000000000) >> 12) | ((EMU.PPU_t & 0b100000000000) >> 4);
                 int i = 0;
@@ -393,9 +395,12 @@ namespace TriCNES
                     NametableBitmap.SetPixel((X + 256) & 511, (Y + 479 + i) % 480, Color.White);
                     i++;
                 }
+                */
             }
             if (NametableViewer.OverlayScreen())
             {
+                // Whoops, I redid how the PPU works and this is no longer supported. TODO: Add support for this again.
+                /*
                 int X = ((EMU.PPU_t & 0b11111) << 3) | EMU.PPU_FineXScroll | ((EMU.PPU_t & 0b10000000000) >> 2);
                 int Y = ((EMU.PPU_t & 0b1111100000) >> 2) | ((EMU.PPU_t & 0b111000000000000) >> 12) | ((EMU.PPU_t & 0b100000000000) >> 4);
                 for (int xx = 0; xx < 256; xx++)
@@ -405,6 +410,7 @@ namespace TriCNES
                         NametableBitmap.SetPixel((X + xx) & 511, (Y + yy) % 480, EMU.Screen.GetPixel(xx, yy));
                     }
                 }
+                */
             }
             return NametableBitmap.Bitmap;
         }
@@ -636,18 +642,11 @@ namespace TriCNES
                     {
                         if (TASPropertiesForm.UseFCEUXFrame0Timing())
                         {
-                            // FCEUX incorrectly starts at the beginning of scanline 240, and cycle 0 is *after* the reset instruction.
-                            // However, I think there's some other incorrect timing going on with FCEUX, and in order to sync TASes, I need to start at scanline 239, dot 312
-                            EMU.PPU_Scanline = 239;
-                            EMU.PPU_Dot = 312;
-                            // but of course, by starting here, the VBlank flag will be incorrectly set early.
-                            EMU.SyncFM2 = true; // so this bool prevents that.
-                            EMU.TAS_InputSequenceIndex--; // since this runs an extra vblank, this needs to be offset by 1
+                            MessageBox.Show("Okay, so I dropped support for using FCEUX's incorrect timing but have yet to remove the check box. There's no reason to attempt emulating FCEUX's incorrect timing with my current PPU implementation.");
                         }
                         else
                         {
                             EMU.TAS_InputSequenceIndex++;
-                            EMU.PPU_Dot = 0;
                         }
                         // FCEUX also starts with this RAM pattern
                         int i = 0;

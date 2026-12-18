@@ -214,7 +214,7 @@ namespace TriCNES.mappers
             }
             else
             {
-                Cart.Emu.SeventyTwoPinConnector[56] = (Cart.Emu.PPU_AddressBus & 0x2000) == 0;
+                Cart.Emu.SeventyTwoPinConnector[56] = !Cart.Emu.PPU_A_13;
                 switch (Mapper_1_Control & 3)
                 {
                     case 0: //one screen, low
@@ -224,10 +224,10 @@ namespace TriCNES.mappers
                         Cart.Emu.SeventyTwoPinConnector[21] = true;
                         break;
                     case 2: //vertical
-                        Cart.Emu.SeventyTwoPinConnector[21] = (Cart.Emu.PPU_AddressBus & 0x400) != 0;
+                        Cart.Emu.SeventyTwoPinConnector[21] = Cart.Emu.PPU_A_10;
                         break;
                     case 3: //horizontal
-                        Cart.Emu.SeventyTwoPinConnector[21] = (Cart.Emu.PPU_AddressBus & 0x800) != 0;
+                        Cart.Emu.SeventyTwoPinConnector[21] = Cart.Emu.PPU_A_11;
                         break;
                 }
             }

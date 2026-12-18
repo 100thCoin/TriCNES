@@ -47,7 +47,7 @@ namespace TriCNES.mappers
             }
             else
             {
-                Cart.Emu.SeventyTwoPinConnector[56] = (Cart.Emu.PPU_AddressBus & 0x2000) == 0;
+                Cart.Emu.SeventyTwoPinConnector[56] = !Cart.Emu.PPU_A_13;
                 Cart.Emu.SeventyTwoPinConnector[21] = (Mapper_7_BankSelect & 0x10) != 0;
             }
         }

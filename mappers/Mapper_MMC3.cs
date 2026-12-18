@@ -316,14 +316,14 @@ namespace TriCNES.mappers
             {
                 if (Cart.AlternativeNametableArrangement)
                 {
-                    Cart.Emu.SeventyTwoPinConnector[61] = (Cart.Emu.PPU_AddressBus & 0x0800) != 0;
-                    Cart.Emu.SeventyTwoPinConnector[56] = (Cart.Emu.PPU_AddressBus & 0x2000) == 0 || Cart.Emu.SeventyTwoPinConnector[61];
+                    Cart.Emu.SeventyTwoPinConnector[61] = Cart.Emu.PPU_A_11;
+                    Cart.Emu.SeventyTwoPinConnector[56] = !Cart.Emu.PPU_A_13 || Cart.Emu.SeventyTwoPinConnector[61];
                 }
                 else
                 {
-                    Cart.Emu.SeventyTwoPinConnector[56] = (Cart.Emu.PPU_AddressBus & 0x2000) == 0;
+                    Cart.Emu.SeventyTwoPinConnector[56] = !Cart.Emu.PPU_A_13;
                 }
-                Cart.Emu.SeventyTwoPinConnector[21] = Mapper_4_NametableMirroring ? ((Cart.Emu.PPU_AddressBus & 0x800) != 0) : ((Cart.Emu.PPU_AddressBus & 0x400) != 0);
+                Cart.Emu.SeventyTwoPinConnector[21] = Mapper_4_NametableMirroring ? Cart.Emu.PPU_A_11 : Cart.Emu.PPU_A_10;
 
             }
         }
@@ -414,7 +414,7 @@ namespace TriCNES.mappers
         {
             if (!TiltingCart)
             {
-                Cart.Emu.SeventyTwoPinConnector[63] = (Cart.Emu.PPU_AddressBus & 0x1000) != 0;
+                Cart.Emu.SeventyTwoPinConnector[63] = Cart.Emu.PPU_A_12;
             }
             else
             {
@@ -461,7 +461,7 @@ namespace TriCNES.mappers
 
                 }
             }
-            if ((Cart.Emu.PPU_AddressBus & 0b0001000000000000) != 0)
+            if (Cart.Emu.PPU_A_12)
             {
                 Mapper_4_M2Filter = 0;
             }
@@ -470,7 +470,7 @@ namespace TriCNES.mappers
         public override void CPUClockRise()
         {
             if (Cart.Emu.ConnectorPinFloating[37]) { return; } // If the M2 pin is disconnected, this step doesn't work.
-            if ((Cart.Emu.PPU_AddressBus & 0b0001000000000000) == 0)
+            if (Cart.Emu.PPU_A_12)
             {
                 if (Mapper_4_M2Filter < 3)
                 {
@@ -481,7 +481,7 @@ namespace TriCNES.mappers
 
         public override string AppendToDebugLog()
         {
-            return "\tPPU_Coords (" + Cart.Emu.PPU_Scanline + ", " + Cart.Emu.PPU_Dot + ")\tIRQTimer:" + Mapper_4_IRQCounter + "\tIRQLatch: " + Mapper_4_IRQLatch + "\tIRQEnabled: " + Mapper_4_EnableIRQ + "\tDoIRQ: " + Cart.Emu.DoIRQ + "\tPPU_ADDR_Prev: " + (Mapper_4_PPUA12 ? "1" : "0");
+            return "\tPPU_Coords (" + Cart.Emu.NewLine + ", " + Cart.Emu.NewDot + ")\tIRQTimer:" + Mapper_4_IRQCounter + "\tIRQLatch: " + Mapper_4_IRQLatch + "\tIRQEnabled: " + Mapper_4_EnableIRQ + "\tDoIRQ: " + Cart.Emu.DoIRQ + "\tPPU_ADDR_Prev: " + (Mapper_4_PPUA12 ? "1" : "0");
         }
     }
 }

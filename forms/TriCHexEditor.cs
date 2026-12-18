@@ -180,7 +180,7 @@ namespace TriCNES
                             {
                                 int r = (i & 0xF8) >> 3;
                                 int c = (i & 7);
-                                G.DrawString(MainGUI.EMU.OAM[r,c].ToString("X2"), Font_Consolas, Brushes.Black, new Point(42 + x * 15, 32 + y * 15));
+                                G.DrawString("00", Font_Consolas, Brushes.Black, new Point(42 + x * 15, 32 + y * 15)); // TODO: Find a way to read this with the new PPU implementation
                                 i++;
                             }
                             y++;
@@ -197,7 +197,7 @@ namespace TriCNES
                             G.DrawString("$" + (i).ToString("X3") + ":", Font_Consolas, Brushes.Black, new Point(0, 32 + y * 15));
                             for (int x = 0; x < 0x10; x++)
                             {
-                                G.DrawString(MainGUI.EMU.PaletteRAM[i].ToString("X2"), Font_Consolas, Brushes.Black, new Point(42 + x * 15, 32 + y * 15));
+                                G.DrawString("00", Font_Consolas, Brushes.Black, new Point(42 + x * 15, 32 + y * 15)); // TODO: Find a way to read this with the new PPU implementation
                                 i++;
                             }
                             y++;
@@ -288,9 +288,9 @@ namespace TriCNES
                     case ScopeType.OAM:
                         int r = (i & 0xF8) >> 3;
                         int c = (i & 7);
-                        sb.Append(MainGUI.EMU.OAM[r,c].ToString("X2") + " "); break;
+                        sb.Append("00" + " "); break; // TODO: Find a way to read this with the new PPU implementation
                     case ScopeType.Palette_RAM:
-                        sb.Append(MainGUI.EMU.PaletteRAM[i].ToString("X2") + " "); break;
+                        sb.Append("00" + " "); break; // TODO: Find a way to read this with the new PPU implementation
                 }
             }
             Clipboard.SetText(sb.ToString());
