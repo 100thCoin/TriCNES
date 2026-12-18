@@ -1307,7 +1307,11 @@ namespace TriCNES
                 PPUClock = 0; // there is 1 PPU cycle for every 4 master clock cycles
                 _2C02();
                 DecayPPUDataBus();
-                
+                Cart.MapperChip.PPUClock(); // If the mapper chip does every ppu cycle... (see MMC3)
+                if(Logging && LoggingPPU)
+                {
+                    Debug_PPU();
+                }
             }
             if (PPUClock == 2)
             {
@@ -2944,7 +2948,6 @@ namespace TriCNES
             }
         }
 
-
         void PPU_DataReader()
         {
             PPU_DataRead_TileCounters();
@@ -3224,7 +3227,7 @@ namespace TriCNES
             PPU_TileCounter_NT_A9 = PPU_TileCounters_TVCounter_Bit4;
             PPU_TileCounter_NT_A10 = PPU_TileCounters_NTCounter_H;
             PPU_TileCounter_NT_A11 = PPU_TileCounters_NTCounter_V;
-            PPU_TileCounter_NT_A12 = PPU_TileCounters_FVCounter_Bit0 | !PPU_FSM_BLANK;
+            PPU_TileCounter_NT_A12 = PPU_TileCounters_FVCounter_Bit0 & PPU_FSM_BLANK;
             PPU_TileCounter_NT_A13 = PPU_TileCounters_FVCounter_Bit1 | !PPU_FSM_BLANK;
 
             // Attribute Table address
@@ -3240,7 +3243,7 @@ namespace TriCNES
             PPU_TileCounter_AT_A9 = true;
             PPU_TileCounter_AT_A10 = PPU_TileCounters_NTCounter_H;
             PPU_TileCounter_AT_A11 = PPU_TileCounters_NTCounter_V;
-            PPU_TileCounter_AT_A12 = PPU_TileCounters_FVCounter_Bit0 | !PPU_FSM_BLANK;
+            PPU_TileCounter_AT_A12 = PPU_TileCounters_FVCounter_Bit0 & PPU_FSM_BLANK;
             PPU_TileCounter_AT_A13 = PPU_TileCounters_FVCounter_Bit1 | !PPU_FSM_BLANK;
         }
         void PPU_DataRead_TileCounters_Half()
@@ -17108,7 +17111,10 @@ namespace TriCNES
             Sprite0DownCounter += (!PPU_FIFO_Lanes_DownCounter_L0_Bit7 ? "1" : "0");
 
             string LogLine = "(" + NewLine.ToString() + ", " + NewDot.ToString() + ")  \t";
-            DebugLog.AppendLine(LogLine);
+
+            string MMC3 = Cart.MapperChip.AppendToDebugLog();
+
+            DebugLog.AppendLine(MMC3);
         }
 
         public List<Byte> SaveState()

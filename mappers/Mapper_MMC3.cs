@@ -470,7 +470,7 @@ namespace TriCNES.mappers
         public override void CPUClockRise()
         {
             if (Cart.Emu.ConnectorPinFloating[37]) { return; } // If the M2 pin is disconnected, this step doesn't work.
-            if (Cart.Emu.PPU_A_12)
+            if (!Cart.Emu.PPU_A_12)
             {
                 if (Mapper_4_M2Filter < 3)
                 {
