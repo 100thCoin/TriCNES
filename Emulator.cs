@@ -1302,9 +1302,8 @@ namespace TriCNES
                 PPU_DBE = PPUSEL > 0;
                 _2C02_IO();
             }
-            if (PPUClock == 4)
+            if (PPUClock == 2)
             {
-                PPUClock = 0; // there is 1 PPU cycle for every 4 master clock cycles
                 _2C02();
                 DecayPPUDataBus();
                 Cart.MapperChip.PPUClock(); // If the mapper chip does every ppu cycle... (see MMC3)
@@ -1313,8 +1312,9 @@ namespace TriCNES
                     Debug_PPU();
                 }
             }
-            if (PPUClock == 2)
+            if (PPUClock == 4)
             {
+                PPUClock = 0; // there is 1 PPU cycle for every 4 master clock cycles
                 _2C02_Half();
             }
 
@@ -9268,11 +9268,6 @@ namespace TriCNES
             PPU_FIFO_Lanes_DownCounter_L7_HSel = PPU_FSM_H3_dd & PPU_FSM_H4_dd & PPU_FSM_H5_dd;
 
             // FIFO Counter Control
-            if(NewLine == 0 && NewDot == 1 && !PPU_FIFO_Lanes_DownCounter_L0_SR)
-            {
-
-            }
-
             PPU_FIFO_Lanes_LaneControl_L0_LOAD = false;
             PPU_FIFO_Lanes_DownCounter_L0_STEP = PPU_FIFO_Lanes_DownCounter_L0_SR;
             PPU_FIFO_Lanes_DownCounter_L0_UPD = !PPU_FIFO_Lanes_DownCounter_L0_STEP;
@@ -15912,7 +15907,7 @@ namespace TriCNES
             else if (Address >= 0x2000 && Address < 0x4000)
             {
                 // PPU registers. most of these aren't meant to be read.
-                PPUSEL = 8; // PPUSEL will be high for about 8 master clock cycles.
+                PPUSEL = 9; // PPUSEL will be high for about 9 master clock cycles.
                 PPU_IO_Address = (byte)(Address & 7);
                 EmulateUntilEndOfRead(); // In the meantime, run the PPU. The PPU will update the data bus for us.
                 dataPinsAreNotFloating = true;
@@ -16026,10 +16021,10 @@ namespace TriCNES
             else if (Address < 0x4000)
             {
                 // $2000 through $3FFF writes to the PPU registers
-                PPUSEL = 8; // PPUSEL will be high for about 8 master clock cycles.
+                PPUSEL = 9; // PPUSEL will be high for about 9 master clock cycles.
                 PPU_IO_Address = (byte)(Address & 7);
 
-                EmulateNMasterClockCycles(1); // Wait a tiny bit before the data bus is updated.
+                EmulateNMasterClockCycles(2); // Wait a tiny bit before the data bus is updated.
 
             }
             else if (Address >= 0x4000 && Address <= 0x4015)
