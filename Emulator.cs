@@ -10504,6 +10504,10 @@ namespace TriCNES
                         BorderedLine = 0;
                     }
                 }
+                if(NewLine == 0 && NewDot < 280 && PPU_FSM_EvenOdd_FF2) // Scanline 0 skips a dot relative to HSYNC.
+                {
+                    BorderedX--;
+                }
                 if (PPU_FSM_Colorburst && PPU_FSM_VSYNC)
                 {
                     BorderedScreen.SetPixel(BorderedX, BorderedLine, unchecked((int)NesPalInts[8])); // this sets the pixel on screen to the colorburst color.
@@ -10515,9 +10519,14 @@ namespace TriCNES
             }
             else
             {
-                if (NewDot >= 4 && NewDot <= 259 && NewLine < 240) // There's a 4-dot delay, so let's shift things over four pixels.
+                int CoordX = NewDot - 4; // There's a 4 PPU cycle delay between data being processed and it being drawn on screen. So we need to shift it over 4 pixels.
+                if (NewLine == 0 && NewDot < 280 && PPU_FSM_EvenOdd_FF2) // Scanline 0 skips a dot relative to HSYNC.
                 {
-                    Screen.SetPixel(NewDot - 4, NewLine, unchecked((int)NesPalInts[PaletteLookUp | emphasis])); // this sets the pixel on screen to the chosen color.
+                    CoordX--;
+                }
+                if (CoordX >= 0 && CoordX < 256 && NewLine < 240) // There's a 4-dot delay, so let's shift things over four pixels.
+                {
+                    Screen.SetPixel(CoordX, NewLine, unchecked((int)NesPalInts[PaletteLookUp | emphasis])); // this sets the pixel on screen to the chosen color.
                 }
             }
         }
