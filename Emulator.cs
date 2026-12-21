@@ -1467,8 +1467,6 @@ namespace TriCNES
 
         public bool APU_Silent = true;  // If the APU is not making any noise, this is set.
 
-        StringBuilder TEMP_SB = new StringBuilder();
-
         void APU_DMC_StepLFSR()
         {
             bool LFSR_0 = (APU_DMC_LFSR & 1) == 1;
@@ -2046,7 +2044,6 @@ namespace TriCNES
         bool PPU_FSM_IncLine; // Increment the scanline.
         bool PPU_FSM_Interrupt; // Trigger an NMI.
 
-        bool PPU_FSM_nFrontPorch; // Front porch
         bool PPU_FSM_BackPorch; // Back porch
         bool PPU_FSM_HBlank;
         bool PPU_FSM_VSet; // Start VBlank
@@ -2099,7 +2096,7 @@ namespace TriCNES
 
             // VPos Logic:
             PPU_FSM_VSYNC = PPU_FSM_SRLatch_nCLK_VSync && !PPU_FSM_HBlank;
-            PPU_FSM_Picture = PPU_FSM_BackPorch | PPU_FSM_SRLatch_nCLK_Picture;
+            PPU_FSM_Picture = !PPU_FSM_BackPorch & PPU_FSM_SRLatch_nCLK_Picture;
             PPU_FSM_EndVBL = PPU_FSM_DLatch_nCLK_EndVBL; // set on scanline 261
 
             // H/VPos Logic:
@@ -9985,6 +9982,7 @@ namespace TriCNES
 
         void PPU_ColorRAM_Half()
         {
+            PPU_ColorBuffer_CTRL_Half();
             PPU_CRAM_Half();
         }
 
@@ -9998,7 +9996,11 @@ namespace TriCNES
         {
             PPU_ColorBuffer_Dlatch_DBPar = PPU_VRAMCTRL_DB_PAR;
             PPU_ColorBuffer_nDB2CB = !(PPU_ColorBuffer_Dlatch_DBPar & PPU_VRAMCTRL_PalMUX);
-            PPU_ColorBuffer_nBW = (PPU_ColorBuffer_nCB2DB & !PPU_FSM_Picture) | PPU_IO_CTRL1_Grey;
+            PPU_ColorBuffer_nBW = !((PPU_ColorBuffer_nCB2DB & !PPU_FSM_Picture) | PPU_IO_CTRL1_Grey);
+        }
+        void PPU_ColorBuffer_CTRL_Half()
+        {
+            PPU_ColorBuffer_nBW = !((PPU_ColorBuffer_nCB2DB & !PPU_FSM_Picture) | PPU_IO_CTRL1_Grey);
         }
 
         void PPU_ColorBuffer_CTRL_Async()
@@ -10006,14 +10008,15 @@ namespace TriCNES
             PPU_ColorBuffer_nCB2DB = !(PPU_IO_R7 & PPU_DBE & PPU_VRAMCTRL_PalMUX);
             if(!PPU_ColorBuffer_nCB2DB)
             {
-                PPU_IO_D0 = PPU_CRAM_Buffer_Dlatch_nPCLK_0;
-                PPU_IO_D1 = PPU_CRAM_Buffer_Dlatch_nPCLK_1;
-                PPU_IO_D2 = PPU_CRAM_Buffer_Dlatch_nPCLK_2;
-                PPU_IO_D3 = PPU_CRAM_Buffer_Dlatch_nPCLK_3;
-                PPU_IO_D4 = PPU_CRAM_Buffer_Dlatch_nPCLK_4;
-                PPU_IO_D5 = PPU_CRAM_Buffer_Dlatch_nPCLK_5;
+                PPU_IO_D0 = PPU_CRAM_Buffer_Dlatch_PCLK_0;
+                PPU_IO_D1 = PPU_CRAM_Buffer_Dlatch_PCLK_1;
+                PPU_IO_D2 = PPU_CRAM_Buffer_Dlatch_PCLK_2;
+                PPU_IO_D3 = PPU_CRAM_Buffer_Dlatch_PCLK_3;
+                PPU_IO_D4 = PPU_CRAM_Buffer_Dlatch_PCLK_4;
+                PPU_IO_D5 = PPU_CRAM_Buffer_Dlatch_PCLK_5;
                 for (int i = 0; i < 6; i++) { PPUBusDecay[i] = PPUBusDecayConstant; }
             }
+            PPU_ColorBuffer_nBW = !((PPU_ColorBuffer_nCB2DB & !PPU_FSM_Picture) | PPU_IO_CTRL1_Grey);
         }
 
         void PPU_CRAM()
@@ -10132,13 +10135,13 @@ namespace TriCNES
             PPU_CRAM_Buffer_SRLatch_4 = PPU_CRAM_Buffer_BitLane_4 & !PPU_CRAM_Buffer_nBitLane_4;
             PPU_CRAM_Buffer_SRLatch_5 = PPU_CRAM_Buffer_BitLane_5 & !PPU_CRAM_Buffer_nBitLane_5;
 
-            PPU_CRAM_Buffer_Out0 = PPU_CRAM_Buffer_SRLatch_0 & !PPU_ColorBuffer_nBW;
+            PPU_CRAM_Buffer_Out0 = PPU_CRAM_Buffer_SRLatch_0 & PPU_ColorBuffer_nBW;
             PPU_CRAM_Buffer_Dlatch_nPCLK_0 = PPU_CRAM_Buffer_Out0;
-            PPU_CRAM_Buffer_Out1 = PPU_CRAM_Buffer_SRLatch_1 & !PPU_ColorBuffer_nBW;
+            PPU_CRAM_Buffer_Out1 = PPU_CRAM_Buffer_SRLatch_1 & PPU_ColorBuffer_nBW;
             PPU_CRAM_Buffer_Dlatch_nPCLK_1 = PPU_CRAM_Buffer_Out1;
-            PPU_CRAM_Buffer_Out2 = PPU_CRAM_Buffer_SRLatch_2 & !PPU_ColorBuffer_nBW;
+            PPU_CRAM_Buffer_Out2 = PPU_CRAM_Buffer_SRLatch_2 & PPU_ColorBuffer_nBW;
             PPU_CRAM_Buffer_Dlatch_nPCLK_2 = PPU_CRAM_Buffer_Out2;
-            PPU_CRAM_Buffer_Out3 = PPU_CRAM_Buffer_SRLatch_3 & !PPU_ColorBuffer_nBW;
+            PPU_CRAM_Buffer_Out3 = PPU_CRAM_Buffer_SRLatch_3 & PPU_ColorBuffer_nBW;
             PPU_CRAM_Buffer_Dlatch_nPCLK_3 = PPU_CRAM_Buffer_Out3;
             PPU_CRAM_Buffer_Out4 = PPU_CRAM_Buffer_SRLatch_4;
             PPU_CRAM_Buffer_Dlatch_nPCLK_4 = PPU_CRAM_Buffer_Out4;
@@ -10490,13 +10493,31 @@ namespace TriCNES
 
             if (PPU_ShowScreenBorders)
             {
-                BorderedScreen.SetPixel(NewDot, NewLine, unchecked((int)NesPalInts[PaletteLookUp | emphasis])); // this sets the pixel on screen to the chosen color.
+                int BorderedLine = NewLine;
+                int BorderedX = NewDot + 61;
+                if(BorderedX > 340)
+                {
+                    BorderedLine++;
+                    BorderedX %= 341;
+                    if(BorderedLine > 261)
+                    {
+                        BorderedLine = 0;
+                    }
+                }
+                if (PPU_FSM_Colorburst && PPU_FSM_VSYNC)
+                {
+                    BorderedScreen.SetPixel(BorderedX, BorderedLine, unchecked((int)NesPalInts[8])); // this sets the pixel on screen to the colorburst color.
+                }
+                else
+                {
+                    BorderedScreen.SetPixel(BorderedX, BorderedLine, unchecked((int)NesPalInts[PaletteLookUp | emphasis])); // this sets the pixel on screen to the chosen color.
+                }
             }
             else
             {
                 if (NewDot >= 4 && NewDot <= 259 && NewLine < 240) // There's a 4-dot delay, so let's shift things over four pixels.
                 {
-                    Screen.SetPixel(NewDot-4, NewLine, unchecked((int)NesPalInts[PaletteLookUp | emphasis])); // this sets the pixel on screen to the chosen color.
+                    Screen.SetPixel(NewDot - 4, NewLine, unchecked((int)NesPalInts[PaletteLookUp | emphasis])); // this sets the pixel on screen to the chosen color.
                 }
             }
         }
